@@ -1,0 +1,2602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b10" />
+  <meta name="description" content="A simple, mobile-first workout logger for a fixed weekly plan." />
+  <title>Workout Log</title>
+  <style>
+    /* ============================================================
+       Theme
+       ============================================================ */
+    :root {
+      --bg: #070b10;
+      --bg-soft: #0c131b;
+      --surface: #111b25;
+      --surface-2: #172330;
+      --border: #20303f;
+      --border-strong: #2c4053;
+      --text: #e8eff7;
+      --muted: #8ba0b5;
+      --muted-2: #6f8498;
+      --accent: #34d399;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(680px 380px at 50% -120px, rgba(52, 211, 153, 0.10), transparent 70%),
+        radial-gradient(520px 320px at 110% 0%, rgba(56, 189, 248, 0.06), transparent 70%);
+    }
+
+    h1, h2, p { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 16px calc(100px + env(safe-area-inset-bottom));
+    }
+
+    /* ============================================================
+       Top bar
+       ============================================================ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 0 14px;
+    }
+
+    .brand {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .brand::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      vertical-align: 1px;
+    }
+
+    .user-email {
+      max-width: 190px;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .text-btn {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .text-btn:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* ============================================================
+       Buttons, fields, panels
+       ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 50px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .btn-primary { background: var(--accent); color: #04140e; }
+    .btn-primary:hover { background: #4ade80; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: #3b5368; }
+
+    .btn-ghost {
+      width: auto;
+      min-height: 46px;
+      padding: 0 16px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      flex: none;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* ============================================================
+       Auth + setup screens
+       ============================================================ */
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      padding: 28px 22px;
+      background: linear-gradient(180deg, var(--surface), var(--bg-soft));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-logo {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: var(--accent);
+    }
+
+    .auth-logo svg { width: 24px; height: 24px; }
+
+    .auth-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-sub {
+      margin-top: 6px;
+      margin-bottom: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field > span {
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+    }
+
+    .field input {
+      height: 50px;
+      padding: 0 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 16px;
+      color-scheme: dark;
+    }
+
+    .field input::placeholder { color: #4f6172; }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .auth-form .btn + .btn { margin-top: 10px; }
+
+    .auth-message {
+      min-height: 18px;
+      margin: 2px 0 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .auth-message.is-error { color: var(--danger); }
+    .auth-message.is-success { color: var(--accent); }
+
+    .auth-foot {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted-2);
+      text-align: center;
+    }
+
+    .setup-body { margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .setup-body p { margin-bottom: 12px; }
+    .setup-body strong { color: var(--text); }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    pre.code {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* ============================================================
+       Session card
+       ============================================================ */
+    .session-card {
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      background: linear-gradient(180deg, #121e28, #0d161e);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .session-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .session-date {
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .session-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .session-focus {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .progress-badge {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 7px;
+      margin-top: 16px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .autosave-note { color: var(--muted-2); }
+
+    .session-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .date-row { display: flex; gap: 8px; }
+
+    .date-row input[type="date"] {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 16px;
+      color-scheme: dark;
+    }
+
+    .day-chips {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .chip {
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    .chip:hover { border-color: var(--border-strong); }
+
+    .chip.is-active {
+      background: var(--accent-soft);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--accent);
+    }
+
+    .chip.is-rest.is-active {
+      background: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent-2);
+    }
+
+    .override-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* ============================================================
+       Exercise cards
+       ============================================================ */
+    .exercise-card {
+      padding: 16px 14px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .exercise-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .ex-index {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 27px;
+      height: 27px;
+      margin-top: 1px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ex-title h2 {
+      font-size: 16px;
+      font-weight: 650;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .ex-meta {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ex-hint {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+      margin: 10px 0 0 38px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted-2);
+    }
+
+    .hint-tip { color: var(--muted); }
+    .hint-tip.is-accent { color: var(--accent); }
+    .hint-date { color: var(--muted-2); }
+
+    .set-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .set-row {
+      padding: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+    }
+
+    .set-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      padding: 0 2px;
+    }
+
+    .set-label {
+      flex: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .set-prev {
+      min-width: 0;
+      margin-left: auto;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: 11.5px;
+      color: var(--muted-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .set-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .set-status.is-saved { color: var(--accent); }
+    .set-status.is-pending,
+    .set-status.is-saving { color: var(--muted-2); }
+    .set-status.is-error { color: var(--danger); }
+
+    .retry-btn {
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .retry-btn:hover { background: rgba(248, 113, 113, 0.2); }
+
+    .set-inputs {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .num-field {
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 52px;
+      padding: 0 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .num-field:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .num-field input {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .num-field input::placeholder { color: #46586a; font-weight: 500; }
+
+    .num-field > span {
+      flex: none;
+      padding-left: 5px;
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: var(--muted-2);
+    }
+
+    .weight-field { padding-left: 4px; }
+
+    .sign-btn {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 30px;
+      height: 36px;
+      margin-right: 2px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .sign-btn:hover { color: var(--accent); border-color: rgba(52, 211, 153, 0.4); }
+    .sign-btn:active { background: var(--accent-soft); }
+
+    .reps-field { flex: 0 0 108px; }
+
+    .times {
+      flex: none;
+      font-size: 14px;
+      color: var(--muted-2);
+    }
+
+    .empty {
+      padding: 30px 18px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .empty-card,
+    .error-card {
+      padding: 26px 18px;
+      margin-bottom: 14px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .empty-card h2,
+    .error-card h2 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .empty-card p,
+    .error-card p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .error-card .btn { max-width: 180px; margin: 14px auto 0; }
+
+    .error-detail {
+      margin-top: 8px;
+      font-size: 12px !important;
+      color: var(--danger) !important;
+      word-break: break-word;
+    }
+
+    .rest-card {
+      padding: 30px 20px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), transparent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .rest-card .rest-icon {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent-2);
+    }
+
+    .rest-card .rest-icon svg { width: 24px; height: 24px; }
+
+    .rest-card h2 { font-size: 18px; margin-bottom: 6px; }
+    .rest-card p { max-width: 300px; margin: 0 auto; font-size: 13.5px; color: var(--muted); }
+
+    /* ============================================================
+       Progress
+       ============================================================ */
+    .view-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .view-sub {
+      margin: 4px 0 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .select-panel { padding: 14px 16px; }
+
+    .select-label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .select {
+      width: 100%;
+      height: 50px;
+      padding: 0 38px 0 14px;
+      background-color: var(--bg-soft);
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238ba0b5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .chart-panel { padding: 16px 14px 10px; }
+
+    .chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .chart-head h2 { font-size: 14px; font-weight: 650; }
+
+    .chart-unit {
+      font-size: 11px;
+      color: var(--muted-2);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 210px;
+      margin-top: 10px;
+    }
+
+    /* ============================================================
+       History
+       ============================================================ */
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+    }
+
+    .history-date { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+    .history-meta { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .history-stats { margin-top: 5px; font-size: 11.5px; color: var(--muted-2); }
+
+    .history-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: none;
+    }
+
+    .mini-btn {
+      min-width: 64px;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mini-btn:hover { border-color: #3d566d; }
+
+    .mini-btn.danger {
+      background: transparent;
+      border-color: rgba(248, 113, 113, 0.28);
+      color: var(--danger);
+    }
+
+    .mini-btn.danger:hover,
+    .mini-btn.danger:active { background: var(--danger-soft); }
+
+    /* ============================================================
+       Tab bar
+       ============================================================ */
+    .tabbar {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 600px;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: rgba(9, 14, 20, 0.94);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: var(--muted-2);
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+
+    .tab svg { width: 20px; height: 20px; }
+
+    .tab.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* ============================================================
+       Toast + boot spinner
+       ============================================================ */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px + env(safe-area-inset-bottom));
+      z-index: 50;
+      max-width: min(90vw, 420px);
+      padding: 11px 17px;
+      transform: translate(-50%, 8px);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .boot {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      gap: 16px;
+      min-height: 100vh;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (min-width: 480px) {
+      .app { padding-left: 20px; padding-right: 20px; }
+      .session-card { padding: 20px; }
+      .exercise-card { padding: 18px 16px; }
+      .set-row { padding: 12px; }
+      .reps-field { flex-basis: 120px; }
+    }
+
+    @media (max-width: 359px) {
+      .app { padding-left: 12px; padding-right: 12px; }
+      .session-card { padding: 16px 12px; }
+      .exercise-card { padding: 14px 10px; }
+      .set-row { padding: 8px; }
+      .reps-field { flex-basis: 94px; }
+      .sign-btn { width: 26px; }
+      .num-field input { font-size: 18px; }
+      .num-field > span { padding-left: 3px; font-size: 9.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Boot -->
+  <div id="boot-view" class="boot">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Loading your log…</p>
+  </div>
+
+  <!-- Auth -->
+  <section id="auth-view" class="screen hidden" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="auth-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />
+        </svg>
+      </div>
+      <h1 class="auth-title" id="auth-title">Workout Log</h1>
+      <p class="auth-sub">Sign in to log today's sets.</p>
+      <form id="auth-form" class="auth-form" novalidate>
+        <label class="field">
+          <span>Email</span>
+          <input id="auth-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required />
+        </label>
+        <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+        <button id="signin-btn" class="btn btn-primary" type="submit">Sign in</button>
+        <button id="signup-btn" class="btn btn-secondary" type="button">Create account</button>
+      </form>
+      <p class="auth-foot">Your sets stay private to your account.</p>
+    </div>
+  </section>
+
+  <!-- Setup / fatal message -->
+  <section id="message-view" class="screen hidden" aria-labelledby="message-title">
+    <div class="auth-card">
+      <div class="auth-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />
+        </svg>
+      </div>
+      <h1 class="auth-title" id="message-title">Setup needed</h1>
+      <div id="message-body" class="setup-body"></div>
+    </div>
+  </section>
+
+  <!-- App -->
+  <div id="app-view" class="app hidden">
+    <header class="topbar">
+      <div>
+        <p class="brand">Workout Log</p>
+        <p class="user-email" id="user-email"></p>
+      </div>
+      <button type="button" class="text-btn" id="signout-btn">Sign out</button>
+    </header>
+
+    <main>
+      <!-- Workout -->
+      <section id="view-workout" aria-label="Workout">
+        <div class="session-card">
+          <div class="session-head">
+            <div>
+              <p class="session-date" id="session-date">—</p>
+              <h1 class="session-title" id="session-title">—</h1>
+              <p class="session-focus" id="session-focus"></p>
+            </div>
+            <div class="progress-badge" id="progress-badge">0%</div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progress-text">0 of 0 sets saved</span>
+            <span class="autosave-note">Autosaves</span>
+          </div>
+          <div class="session-controls">
+            <div class="date-row">
+              <input type="date" id="date-input" aria-label="Workout date" />
+              <button type="button" class="btn btn-ghost" id="today-btn">Today</button>
+            </div>
+            <div class="day-chips" id="day-chips" role="group" aria-label="Workout routine"></div>
+            <p class="override-note hidden" id="override-note">
+              <span id="override-text"></span>
+              <button type="button" class="link-btn" id="reset-day">Use the date's day</button>
+            </p>
+          </div>
+        </div>
+        <div id="exercises"></div>
+      </section>
+
+      <!-- Progress -->
+      <section id="view-progress" class="hidden" aria-label="Progress">
+        <h1 class="view-title">Progress</h1>
+        <p class="view-sub">Top weight and total volume over time.</p>
+        <div class="panel select-panel">
+          <label class="select-label" for="exercise-select">Exercise</label>
+          <select id="exercise-select" class="select"></select>
+        </div>
+        <div id="charts-wrap" class="hidden">
+          <div class="panel chart-panel">
+            <div class="chart-head">
+              <h2>Top weight</h2>
+              <span class="chart-unit">kg</span>
+            </div>
+            <div class="chart-box"><canvas id="weight-chart" aria-label="Top weight chart" role="img"></canvas></div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="chart-head">
+              <h2>Total volume</h2>
+              <span class="chart-unit">kg · weight × reps</span>
+            </div>
+            <div class="chart-box"><canvas id="volume-chart" aria-label="Total volume chart" role="img"></canvas></div>
+          </div>
+        </div>
+        <div id="progress-empty" class="hidden"></div>
+      </section>
+
+      <!-- History -->
+      <section id="view-history" class="hidden" aria-label="History">
+        <h1 class="view-title">History</h1>
+        <p class="view-sub">Every workout you have logged.</p>
+        <div id="history-list"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Main navigation">
+      <button type="button" class="tab is-active" data-view="workout" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />
+        </svg>
+        <span>Workout</span>
+      </button>
+      <button type="button" class="tab" data-view="progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19V5M4 19h16M7.5 15l3.5-4.5 3 2.5L19 7" />
+        </svg>
+        <span>Progress</span>
+      </button>
+      <button type="button" class="tab" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7.5V12l3 1.8" />
+        </svg>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Libraries (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONFIG — replace these two placeholders with your project's
+      //    values from Supabase → Project Settings → API.
+      //    Use the publishable / anon key. NEVER the service_role key.
+      // ============================================================
+      const SUPABASE_URL = 'YOUR_SUPABASE_URL';            // e.g. 'https://abcdefghijklm.supabase.co'
+      const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';  // publishable (anon) key
+
+      // How long to wait after the last keystroke before saving a set.
+      const SAVE_DELAY_MS = 600;
+
+      // ============================================================
+      // 2. FIXED WORKOUT PLAN
+      //    Exercise list is hardcoded. Rep ranges are per exercise.
+      //    Keys never change, so history matches across every day.
+      // ============================================================
+      const EXERCISES = {
+        'incline-dumbbell-press':         { name: 'Incline Dumbbell Press',          minReps: 6,  maxReps: 10 },
+        'single-arm-lat-pulldown':        { name: 'Single-Arm Lat Pulldown',         minReps: 6,  maxReps: 10 },
+        'cable-lateral-raise':            { name: 'Cable Lateral Raise',             minReps: 10, maxReps: 15 },
+        'low-to-high-cable-fly':          { name: 'Low-to-High Cable Fly',           minReps: 10, maxReps: 15 },
+        'cable-lat-row':                  { name: 'Cable Lat Row',                   minReps: 6,  maxReps: 10 },
+        'pec-dec':                        { name: 'Pec Dec',                         minReps: 10, maxReps: 15 },
+        'chest-supported-upper-back-row': { name: 'Chest-Supported Upper Back Row',  minReps: 6,  maxReps: 10 },
+        'shoulder-press':                 { name: 'Shoulder Press',                  minReps: 6,  maxReps: 10 },
+        'cable-rear-delt-fly':            { name: 'Cable Rear Delt Fly',             minReps: 10, maxReps: 15 },
+        'lat-pullover':                   { name: 'Lat Pullover',                    minReps: 10, maxReps: 15 },
+        'pull-up':                        { name: 'Pull-Up',                         minReps: 6,  maxReps: 10 },
+        'hack-squat-smith-squat':         { name: 'Hack Squat / Smith Squat',        minReps: 6,  maxReps: 10 },
+        'romanian-deadlift':              { name: 'Romanian Deadlift',               minReps: 6,  maxReps: 10 },
+        'leg-press':                      { name: 'Leg Press',                       minReps: 6,  maxReps: 10 },
+        'leg-extension':                  { name: 'Leg Extension',                   minReps: 10, maxReps: 15 },
+        'lying-hamstring-curl':           { name: 'Lying Hamstring Curl',            minReps: 10, maxReps: 15 },
+        'weighted-calf-raise':            { name: 'Weighted Calf Raise',             minReps: 10, maxReps: 15 },
+        'decline-crunch':                 { name: 'Decline Crunch',                  minReps: 10, maxReps: 15 },
+        'leg-raise':                      { name: 'Leg Raise',                       minReps: 10, maxReps: 15 },
+        'bayesian-curl':                  { name: 'Bayesian Curl',                   minReps: 10, maxReps: 15 },
+        'rope-triceps-pushdown':          { name: 'Rope Triceps Pushdown',           minReps: 10, maxReps: 15 },
+        'preacher-curl':                  { name: 'Preacher Curl',                   minReps: 10, maxReps: 15 },
+        'overhead-cable-rope-extension':  { name: 'Overhead Cable Rope Extension',   minReps: 10, maxReps: 15 },
+        'hammer-curl':                    { name: 'Hammer Curl',                     minReps: 10, maxReps: 15 },
+        'cable-wrist-curl':               { name: 'Cable Wrist Curl',                minReps: 10, maxReps: 15 },
+        'cable-reverse-wrist-curl':       { name: 'Cable Reverse Wrist Curl',        minReps: 10, maxReps: 15 }
+      };
+
+      const monday = [
+        { key: 'incline-dumbbell-press', sets: 2 },
+        { key: 'single-arm-lat-pulldown', sets: 2 },
+        { key: 'cable-lateral-raise', sets: 4 },
+        { key: 'low-to-high-cable-fly', sets: 2 },
+        { key: 'cable-lat-row', sets: 2 },
+        { key: 'pec-dec', sets: 2 },
+        { key: 'chest-supported-upper-back-row', sets: 2 },
+        { key: 'shoulder-press', sets: 2 },
+        { key: 'cable-rear-delt-fly', sets: 2 },
+        { key: 'lat-pullover', sets: 1 }
+      ];
+
+      const wednesday = [
+        { key: 'cable-lateral-raise', sets: 3 },
+        { key: 'bayesian-curl', sets: 2 },
+        { key: 'rope-triceps-pushdown', sets: 2 },
+        { key: 'preacher-curl', sets: 2 },
+        { key: 'overhead-cable-rope-extension', sets: 2 },
+        { key: 'hammer-curl', sets: 2 },
+        { key: 'cable-wrist-curl', sets: 2 },
+        { key: 'cable-reverse-wrist-curl', sets: 2 }
+      ];
+
+      // Friday: Monday's order, with Single-Arm Lat Pulldown swapped for Pull-Up.
+      const friday = [
+        monday[0],
+        { key: 'pull-up', sets: 2 },
+        ...monday.slice(2)
+      ];
+
+      // Saturday: Wednesday without Cable Lateral Raise, then short legs.
+      const saturday = [
+        ...wednesday.filter(function (ex) { return ex.key !== 'cable-lateral-raise'; }),
+        { key: 'leg-extension', sets: 2 },
+        { key: 'lying-hamstring-curl', sets: 2 },
+        { key: 'weighted-calf-raise', sets: 3 }
+      ];
+
+      const PLAN = {
+        mon: { label: 'Monday', short: 'Mon', focus: 'Chest, Back, Shoulders', exercises: monday },
+        tue: {
+          label: 'Tuesday', short: 'Tue', focus: 'Legs, Abs',
+          exercises: [
+            { key: 'hack-squat-smith-squat', sets: 3 },
+            { key: 'romanian-deadlift', sets: 3 },
+            { key: 'leg-press', sets: 2 },
+            { key: 'leg-extension', sets: 2 },
+            { key: 'lying-hamstring-curl', sets: 3 },
+            { key: 'weighted-calf-raise', sets: 3 },
+            { key: 'decline-crunch', sets: 2 },
+            { key: 'leg-raise', sets: 2 }
+          ]
+        },
+        wed: { label: 'Wednesday', short: 'Wed', focus: 'Arms, Side Delts', exercises: wednesday },
+        thu: { label: 'Thursday', short: 'Thu', focus: 'Rest day', rest: true, exercises: [] },
+        fri: { label: 'Friday', short: 'Fri', focus: 'Chest, Back, Shoulders', exercises: friday },
+        sat: { label: 'Saturday', short: 'Sat', focus: 'Arms, Short Legs', exercises: saturday },
+        sun: { label: 'Sunday', short: 'Sun', focus: 'Rest day', rest: true, exercises: [] }
+      };
+
+      const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+      // ============================================================
+      // 3. State + DOM references
+      // ============================================================
+      let db = null;
+      let currentUser = null;
+      let loadToken = 0;
+      let historyToken = 0;
+      let progressToken = 0;
+      let progressExerciseKey = 'incline-dumbbell-press';
+      let sessionQueue = Promise.resolve();
+      let toastTimer = null;
+      let authBusy = false;
+
+      const state = {
+        view: 'workout',
+        date: localDateString(),
+        dayOverride: null,
+        setStates: new Map(),
+        previous: new Map()
+      };
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      const dom = {
+        boot: $('boot-view'),
+        auth: $('auth-view'),
+        message: $('message-view'),
+        messageTitle: $('message-title'),
+        messageBody: $('message-body'),
+        authForm: $('auth-form'),
+        email: $('auth-email'),
+        password: $('auth-password'),
+        authMessage: $('auth-message'),
+        signinBtn: $('signin-btn'),
+        signupBtn: $('signup-btn'),
+        app: $('app-view'),
+        userEmail: $('user-email'),
+        signoutBtn: $('signout-btn'),
+        workoutView: $('view-workout'),
+        progressView: $('view-progress'),
+        historyView: $('view-history'),
+        sessionDate: $('session-date'),
+        sessionTitle: $('session-title'),
+        sessionFocus: $('session-focus'),
+        progressBadge: $('progress-badge'),
+        progressTrack: $('progress-track'),
+        progressFill: $('progress-fill'),
+        progressText: $('progress-text'),
+        dateInput: $('date-input'),
+        todayBtn: $('today-btn'),
+        dayChips: $('day-chips'),
+        overrideNote: $('override-note'),
+        overrideText: $('override-text'),
+        resetDay: $('reset-day'),
+        exercises: $('exercises'),
+        exerciseSelect: $('exercise-select'),
+        chartsWrap: $('charts-wrap'),
+        progressEmpty: $('progress-empty'),
+        weightCanvas: $('weight-chart'),
+        volumeCanvas: $('volume-chart'),
+        historyList: $('history-list'),
+        toast: $('toast')
+      };
+
+      // ============================================================
+      // 4. Small helpers
+      // ============================================================
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function localDateString(date) {
+        const d = date || new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+      }
+
+      function parseLocalDate(value) {
+        const parts = String(value).split('-').map(Number);
+        const date = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        return isNaN(date.getTime()) ? new Date() : date;
+      }
+
+      function isValidDateString(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return false;
+        const parts = String(value).split('-').map(Number);
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2];
+      }
+
+      function weekdayKeyOf(dateString) {
+        return JS_DAY_TO_KEY[parseLocalDate(dateString).getDay()];
+      }
+
+      function formatSessionDate(dateString) {
+        return parseLocalDate(dateString).toLocaleDateString(undefined, {
+          day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      function formatDateShort(dateString) {
+        return parseLocalDate(dateString).toLocaleDateString(undefined, {
+          day: 'numeric', month: 'short'
+        });
+      }
+
+      function formatHistoryDate(dateString) {
+        return parseLocalDate(dateString).toLocaleDateString(undefined, {
+          weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      function formatLabelDate(dateString) {
+        return parseLocalDate(dateString).toLocaleDateString(undefined, {
+          weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      function formatWeight(value) {
+        const n = Number(value);
+        if (!isFinite(n)) return '—';
+        return String(Math.round(n * 100) / 100);
+      }
+
+      function formatVolume(value) {
+        const n = Math.round(Number(value) || 0);
+        return n.toLocaleString();
+      }
+
+      function parseWeight(raw) {
+        const text = String(raw == null ? '' : raw).trim().replace(',', '.');
+        if (!/^-?(\d+\.?\d*|\.\d+)$/.test(text)) return null;
+        const n = Number(text);
+        if (!isFinite(n) || n < -9999.99 || n > 9999.99) return null;
+        return Math.round(n * 100) / 100;
+      }
+
+      function parseReps(raw) {
+        const text = String(raw == null ? '' : raw).trim();
+        if (!/^\d+$/.test(text)) return null;
+        const n = Number(text);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) return null;
+        return n;
+      }
+
+      function effectiveDayKey() {
+        return state.dayOverride || weekdayKeyOf(state.date);
+      }
+
+      function friendlyDbError(error) {
+        const message = (error && (error.message || error.hint)) || String(error || '');
+        if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(message)) {
+          return 'Network error — check your connection.';
+        }
+        if (/row-level security|permission denied/i.test(message)) {
+          return 'Blocked by database permissions. Run supabase-schema.sql again.';
+        }
+        if (/relation .* does not exist|undefined table|schema cache/i.test(message)) {
+          return 'The workout_sets table is missing. Run supabase-schema.sql.';
+        }
+        return message || 'Something went wrong.';
+      }
+
+      function showToast(message) {
+        dom.toast.textContent = message;
+        dom.toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { dom.toast.classList.remove('is-visible'); }, 2600);
+      }
+
+      function totalSetsFor(dayKey) {
+        return PLAN[dayKey].exercises.reduce(function (sum, ex) { return sum + ex.sets; }, 0);
+      }
+
+      // ============================================================
+      // 5. Views
+      // ============================================================
+      function hideAllScreens() {
+        dom.boot.classList.add('hidden');
+        dom.auth.classList.add('hidden');
+        dom.message.classList.add('hidden');
+        dom.app.classList.add('hidden');
+      }
+
+      function showAuth() {
+        hideAllScreens();
+        dom.auth.classList.remove('hidden');
+        dom.authMessage.textContent = '';
+        dom.authMessage.className = 'auth-message';
+      }
+
+      function showMessage(title, html) {
+        hideAllScreens();
+        dom.messageTitle.textContent = title;
+        dom.messageBody.innerHTML = html;
+        dom.message.classList.remove('hidden');
+      }
+
+      function showApp() {
+        hideAllScreens();
+        dom.app.classList.remove('hidden');
+      }
+
+      function switchView(view) {
+        if (!currentUser) return;
+        flushPendingSaves();
+        state.view = view;
+        dom.workoutView.classList.toggle('hidden', view !== 'workout');
+        dom.progressView.classList.toggle('hidden', view !== 'progress');
+        dom.historyView.classList.toggle('hidden', view !== 'history');
+
+        document.querySelectorAll('.tab').forEach(function (tab) {
+          const active = tab.dataset.view === view;
+          tab.classList.toggle('is-active', active);
+          if (active) tab.setAttribute('aria-current', 'page');
+          else tab.removeAttribute('aria-current');
+        });
+
+        window.scrollTo(0, 0);
+
+        if (view === 'progress') loadProgress();
+        if (view === 'history') loadHistory();
+      }
+
+      // ============================================================
+      // 6. Auth
+      // ============================================================
+      function setAuthMessage(message, tone) {
+        dom.authMessage.textContent = message || '';
+        dom.authMessage.className = 'auth-message' + (tone ? ' is-' + tone : '');
+      }
+
+      function setAuthBusy(busy, label) {
+        authBusy = busy;
+        dom.signinBtn.disabled = busy;
+        dom.signupBtn.disabled = busy;
+        dom.email.disabled = busy;
+        dom.password.disabled = busy;
+        dom.signinBtn.textContent = busy ? label || 'Please wait…' : 'Sign in';
+        dom.signupBtn.textContent = 'Create account';
+      }
+
+      function friendlyAuthError(error) {
+        const message = (error && error.message) || '';
+        if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
+        if (/email not confirmed/i.test(message)) return 'Confirm your email first — check your inbox.';
+        if (/user already registered/i.test(message)) return 'That email already has an account. Sign in instead.';
+        if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.';
+        if (/failed to fetch|network/i.test(message)) return 'Network error — check your connection.';
+        if (/password should be at least/i.test(message)) return 'Password must be at least 6 characters.';
+        return message || 'Something went wrong. Try again.';
+      }
+
+      async function handleSignIn(event) {
+        event.preventDefault();
+        if (authBusy || !db) return;
+
+        const email = dom.email.value.trim();
+        const password = dom.password.value;
+        if (!email || email.indexOf('@') < 1) return setAuthMessage('Enter a valid email address.', 'error');
+        if (password.length < 6) return setAuthMessage('Password must be at least 6 characters.', 'error');
+
+        setAuthMessage('');
+        setAuthBusy(true, 'Signing in…');
+        let result;
+        try {
+          result = await db.auth.signInWithPassword({ email: email, password: password });
+        } catch (error) {
+          result = { error: error };
+        }
+        setAuthBusy(false);
+
+        if (result.error) return setAuthMessage(friendlyAuthError(result.error), 'error');
+        dom.password.value = '';
+        startApp(result.data.user);
+      }
+
+      async function handleSignUp() {
+        if (authBusy || !db) return;
+
+        const email = dom.email.value.trim();
+        const password = dom.password.value;
+        if (!email || email.indexOf('@') < 1) return setAuthMessage('Enter a valid email address.', 'error');
+        if (password.length < 6) return setAuthMessage('Password must be at least 6 characters.', 'error');
+
+        setAuthMessage('');
+        setAuthBusy(true, 'Creating account…');
+        let result;
+        try {
+          result = await db.auth.signUp({ email: email, password: password });
+        } catch (error) {
+          result = { error: error };
+        }
+        setAuthBusy(false);
+
+        if (result.error) return setAuthMessage(friendlyAuthError(result.error), 'error');
+        if (result.data && result.data.session) {
+          dom.password.value = '';
+          startApp(result.data.user);
+        } else {
+          setAuthMessage('Account created. Check your email to confirm it, then sign in.', 'success');
+        }
+      }
+
+      function startApp(user) {
+        if (!user) return;
+        if (currentUser && currentUser.id === user.id) return;
+
+        currentUser = user;
+        dom.userEmail.textContent = user.email || '';
+        dom.userEmail.title = user.email || '';
+        showApp();
+
+        state.date = localDateString();
+        state.dayOverride = null;
+        state.setStates = new Map();
+        state.previous = new Map();
+
+        initExerciseSelect();
+        setActiveTab('workout');
+        switchView('workout');
+        loadWorkout();
+      }
+
+      function setActiveTab(view) {
+        state.view = view;
+        dom.workoutView.classList.toggle('hidden', view !== 'workout');
+        dom.progressView.classList.toggle('hidden', view !== 'progress');
+        dom.historyView.classList.toggle('hidden', view !== 'history');
+        document.querySelectorAll('.tab').forEach(function (tab) {
+          const active = tab.dataset.view === view;
+          tab.classList.toggle('is-active', active);
+          if (active) tab.setAttribute('aria-current', 'page');
+          else tab.removeAttribute('aria-current');
+        });
+      }
+
+      function resetApp() {
+        currentUser = null;
+        loadToken += 1;
+        historyToken += 1;
+        progressToken += 1;
+        state.setStates = new Map();
+        state.previous = new Map();
+        state.view = 'workout';
+
+        destroyChart(dom.weightCanvas);
+        destroyChart(dom.volumeCanvas);
+
+        dom.app.classList.add('hidden');
+        dom.exercises.innerHTML = '';
+        dom.historyList.innerHTML = '';
+        dom.chartsWrap.classList.add('hidden');
+        dom.progressEmpty.classList.add('hidden');
+        dom.userEmail.textContent = '';
+        dom.authForm.reset();
+        dom.authMessage.textContent = '';
+        dom.authMessage.className = 'auth-message';
+      }
+
+      // ============================================================
+      // 7. Session controls
+      // ============================================================
+      function buildDayChips() {
+        DAY_ORDER.forEach(function (key) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (PLAN[key].rest ? ' is-rest' : '');
+          chip.dataset.day = key;
+          chip.textContent = PLAN[key].short;
+          chip.setAttribute('aria-pressed', 'false');
+          chip.title = PLAN[key].label + ' — ' + PLAN[key].focus;
+          dom.dayChips.appendChild(chip);
+        });
+      }
+
+      function updateDayChips(dayKey) {
+        Array.prototype.forEach.call(dom.dayChips.children, function (chip) {
+          const active = chip.dataset.day === dayKey;
+          chip.classList.toggle('is-active', active);
+          chip.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      function changeSession(dateString, overrideDayKey) {
+        sessionQueue = sessionQueue.then(function () {
+          return applySessionChange(dateString, overrideDayKey);
+        }).catch(function (error) {
+          console.error(error);
+        });
+        return sessionQueue;
+      }
+
+      async function applySessionChange(dateString, overrideDayKey) {
+        await flushAll();
+        if (overrideDayKey && !PLAN[overrideDayKey]) overrideDayKey = null;
+        state.date = dateString;
+        state.dayOverride = overrideDayKey;
+        switchView('workout');
+        await loadWorkout();
+      }
+
+      // ============================================================
+      // 8. Load + render the workout
+      // ============================================================
+      function renderSessionHeader(dayKey) {
+        const day = PLAN[dayKey];
+        dom.sessionDate.textContent = formatSessionDate(state.date);
+        dom.sessionTitle.textContent = day.label;
+        dom.sessionFocus.textContent = day.focus;
+        dom.dateInput.value = state.date;
+        updateDayChips(dayKey);
+
+        if (state.dayOverride) {
+          dom.overrideNote.classList.remove('hidden');
+          dom.overrideText.textContent = "Showing " + day.label + "'s routine for " + formatDateShort(state.date) + ".";
+        } else {
+          dom.overrideNote.classList.add('hidden');
+        }
+      }
+
+      async function loadWorkout() {
+        const token = ++loadToken;
+        const dayKey = effectiveDayKey();
+        const day = PLAN[dayKey];
+
+        state.setStates = new Map();
+        state.previous = new Map();
+
+        renderSessionHeader(dayKey);
+        updateProgress();
+
+        if (day.rest) {
+          renderRestCard();
+          return;
+        }
+
+        dom.exercises.innerHTML = '<p class="empty">Loading workout…</p>';
+
+        try {
+          const queries = [
+            db.from('workout_sets')
+              .select('id, exercise_key, set_number, weight_kg, reps')
+              .eq('workout_date', state.date)
+              .eq('day_key', dayKey)
+          ];
+
+          day.exercises.forEach(function (ex) {
+            queries.push(
+              db.from('workout_sets')
+                .select('workout_date, set_number, weight_kg, reps')
+                .eq('exercise_key', ex.key)
+                .lt('workout_date', state.date)
+                .order('workout_date', { ascending: false })
+                .order('set_number', { ascending: true })
+                .limit(60)
+            );
+          });
+
+          const results = await Promise.all(queries);
+          if (token !== loadToken) return;
+
+          const existingResult = results[0];
+          if (existingResult.error) throw existingResult.error;
+
+          results.slice(1).forEach(function (result, index) {
+            if (result.error) {
+              console.warn('Could not load previous sets for', day.exercises[index].key, result.error);
+              return;
+            }
+            const rows = result.data || [];
+            if (!rows.length) return;
+            const latestDate = rows[0].workout_date;
+            const sets = rows
+              .filter(function (row) { return row.workout_date === latestDate; })
+              .map(function (row) {
+                return {
+                  setNumber: Number(row.set_number),
+                  weightKg: Number(row.weight_kg),
+                  reps: Number(row.reps)
+                };
+              });
+            state.previous.set(day.exercises[index].key, { date: latestDate, sets: sets });
+          });
+
+          const existingByKey = new Map();
+          (existingResult.data || []).forEach(function (row) {
+            existingByKey.set(row.exercise_key + '|' + Number(row.set_number), row);
+          });
+
+          day.exercises.forEach(function (ex) {
+            for (let n = 1; n <= ex.sets; n += 1) {
+              const key = ex.key + '|' + n;
+              const row = existingByKey.get(key);
+              state.setStates.set(key, {
+                key: key,
+                exerciseKey: ex.key,
+                setNumber: n,
+                workoutDate: state.date,
+                dayKey: dayKey,
+                weight: row ? formatWeight(row.weight_kg) : '',
+                reps: row ? String(row.reps) : '',
+                savedWeight: row ? Number(row.weight_kg) : null,
+                savedReps: row ? Number(row.reps) : null,
+                status: row ? 'saved' : 'idle',
+                error: null,
+                version: 0,
+                timer: null,
+                busy: false,
+                savePromise: null,
+                el: null
+              });
+            }
+          });
+
+          renderExercises(dayKey);
+        } catch (error) {
+          if (token !== loadToken) return;
+          dom.exercises.innerHTML =
+            '<div class="error-card">' +
+              '<h2>Couldn\'t load this workout</h2>' +
+              '<p class="error-detail">' + escapeHtml(friendlyDbError(error)) + '</p>' +
+              '<button type="button" class="btn btn-secondary" id="retry-load">Try again</button>' +
+            '</div>';
+          const retry = document.getElementById('retry-load');
+          if (retry) retry.addEventListener('click', function () { loadWorkout(); });
+        }
+      }
+
+      function renderRestCard() {
+        dom.exercises.innerHTML =
+          '<div class="rest-card">' +
+            '<div class="rest-icon" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+                '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z" />' +
+              '</svg>' +
+            '</div>' +
+            '<h2>Rest day</h2>' +
+            '<p>Recovery is part of the plan. Pick another day above if you want to train today.</p>' +
+          '</div>';
+      }
+
+      function previousTextFor(exerciseKey, setNumber) {
+        const prev = state.previous.get(exerciseKey);
+        if (!prev) return 'prev —';
+        const set = prev.sets.find(function (item) { return item.setNumber === setNumber; });
+        if (!set) return 'prev —';
+        return 'prev ' + formatWeight(set.weightKg) + ' kg × ' + set.reps;
+      }
+
+      function buildHint(ex, def) {
+        const prev = state.previous.get(ex.key);
+        if (!prev || !prev.sets.length) {
+          return '<span class="hint-tip">No history yet — this is your first time logging it.</span>';
+        }
+
+        const allSetsHitTop = prev.sets.every(function (set) {
+          return Number(set.reps) >= def.maxReps;
+        });
+        const topWeight = Math.max.apply(null, prev.sets.map(function (set) { return Number(set.weightKg); }));
+        const dateLabel = '<span class="hint-date">Last: ' + escapeHtml(formatDateShort(prev.date)) + '</span>';
+
+        if (allSetsHitTop) {
+          const suggested = Math.round((topWeight + 2.5) * 100) / 100;
+          return dateLabel +
+            '<span class="hint-tip is-accent">All sets hit ' + def.maxReps + '+ reps → increase weight (try ' +
+            formatWeight(suggested) + ' kg).</span>';
+        }
+
+        return dateLabel +
+          '<span class="hint-tip">Not every set hit ' + def.maxReps + ' reps → add a rep today.</span>';
+      }
+
+      function renderExercises(dayKey) {
+        const day = PLAN[dayKey];
+        const fragment = document.createDocumentFragment();
+
+        day.exercises.forEach(function (ex, index) {
+          const def = EXERCISES[ex.key];
+          const card = document.createElement('section');
+          card.className = 'exercise-card';
+          card.innerHTML =
+            '<div class="exercise-head">' +
+              '<div class="ex-index">' + (index + 1) + '</div>' +
+              '<div class="ex-title">' +
+                '<h2>' + escapeHtml(def.name) + '</h2>' +
+                '<p class="ex-meta">' + ex.sets + (ex.sets === 1 ? ' set' : ' sets') + ' · ' + def.minReps + '–' + def.maxReps + ' reps</p>' +
+              '</div>' +
+            '</div>' +
+            '<p class="ex-hint">' + buildHint(ex, def) + '</p>' +
+            '<div class="set-list"></div>';
+
+          const list = card.querySelector('.set-list');
+          for (let n = 1; n <= ex.sets; n += 1) {
+            list.appendChild(buildSetRow(ex, def, n));
+          }
+          fragment.appendChild(card);
+        });
+
+        dom.exercises.innerHTML = '';
+        dom.exercises.appendChild(fragment);
+        updateProgress();
+      }
+
+      function buildSetRow(ex, def, setNumber) {
+        const setKey = ex.key + '|' + setNumber;
+        const set = state.setStates.get(setKey);
+        const row = document.createElement('div');
+        row.className = 'set-row';
+        row.dataset.setKey = setKey;
+
+        row.innerHTML =
+          '<div class="set-head">' +
+            '<span class="set-label">Set ' + setNumber + '</span>' +
+            '<span class="set-prev">' + escapeHtml(previousTextFor(ex.key, setNumber)) + '</span>' +
+            '<span class="set-status"></span>' +
+          '</div>' +
+          '<div class="set-inputs">' +
+            '<div class="num-field weight-field">' +
+              '<button type="button" class="sign-btn" data-sign aria-label="Toggle negative weight" title="Make weight negative (for assisted sets)">±</button>' +
+              '<input type="text" data-field="weight" inputmode="decimal" enterkeyhint="next" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
+                escapeHtml(set.weight) + '" placeholder="0" aria-label="' + escapeHtml(def.name) + ' set ' + setNumber + ' weight in kilograms" />' +
+              '<span>kg</span>' +
+            '</div>' +
+            '<span class="times" aria-hidden="true">×</span>' +
+            '<div class="num-field reps-field">' +
+              '<input type="text" data-field="reps" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
+                escapeHtml(set.reps) + '" placeholder="0" aria-label="' + escapeHtml(def.name) + ' set ' + setNumber + ' reps" />' +
+              '<span>reps</span>' +
+            '</div>' +
+          '</div>';
+
+        set.el = {
+          row: row,
+          status: row.querySelector('.set-status'),
+          weightInput: row.querySelector('input[data-field="weight"]'),
+          repsInput: row.querySelector('input[data-field="reps"]')
+        };
+        renderSetStatus(set);
+        return row;
+      }
+
+      function renderSetStatus(set) {
+        if (!set.el || !set.el.status) return;
+        const el = set.el.status;
+        el.className = 'set-status';
+
+        if (set.status === 'saved') {
+          el.classList.add('is-saved');
+          el.textContent = '✓ Saved';
+          el.removeAttribute('title');
+          return;
+        }
+
+        if (set.status === 'pending' || set.status === 'saving') {
+          el.classList.add('is-pending');
+          el.textContent = 'Saving…';
+          el.removeAttribute('title');
+          return;
+        }
+
+        if (set.status === 'error') {
+          el.classList.add('is-error');
+          el.innerHTML = '⚠ Save failed <button type="button" class="retry-btn" data-retry="' + escapeHtml(set.key) + '">Retry</button>';
+          el.title = set.error || 'Could not save. Your input is kept.';
+          return;
+        }
+
+        el.textContent = '';
+        el.removeAttribute('title');
+      }
+
+      function onSetInput(setKey, field, value) {
+        const set = state.setStates.get(setKey);
+        if (!set) return;
+
+        set[field] = value;
+        set.version += 1;
+
+        if (set.timer) {
+          clearTimeout(set.timer);
+          set.timer = null;
+        }
+
+        const weight = parseWeight(set.weight);
+        const reps = parseReps(set.reps);
+
+        if (weight === null || reps === null) {
+          set.status = 'idle';
+          renderSetStatus(set);
+          updateProgress();
+          return;
+        }
+
+        if (weight === set.savedWeight && reps === set.savedReps) {
+          set.status = 'saved';
+          renderSetStatus(set);
+          updateProgress();
+          return;
+        }
+
+        set.status = 'pending';
+        renderSetStatus(set);
+        updateProgress();
+
+        set.timer = setTimeout(function () {
+          set.timer = null;
+          runSave(set.key);
+        }, SAVE_DELAY_MS);
+      }
+
+      function runSave(setKey, force) {
+        const set = state.setStates.get(setKey);
+        if (!set) return Promise.resolve();
+        if (set.busy) return set.savePromise || Promise.resolve();
+        set.savePromise = performSave(set, !!force);
+        return set.savePromise;
+      }
+
+      async function performSave(set, force) {
+        if (!currentUser) return;
+
+        const weight = parseWeight(set.weight);
+        const reps = parseReps(set.reps);
+        if (weight === null || reps === null) return;
+
+        if (!force && weight === set.savedWeight && reps === set.savedReps) {
+          set.status = 'saved';
+          renderSetStatus(set);
+          updateProgress();
+          return;
+        }
+
+        set.busy = true;
+        set.status = 'saving';
+        set.error = null;
+        renderSetStatus(set);
+
+        const payload = {
+          user_id: currentUser.id,
+          workout_date: set.workoutDate,
+          day_key: set.dayKey,
+          exercise_key: set.exerciseKey,
+          set_number: set.setNumber,
+          weight_kg: weight,
+          reps: reps,
+          updated_at: new Date().toISOString()
+        };
+
+        let error = null;
+        try {
+          const result = await db
+            .from('workout_sets')
+            .upsert(payload, { onConflict: 'user_id,workout_date,day_key,exercise_key,set_number' });
+          error = result.error;
+        } catch (caught) {
+          error = caught;
+        }
+
+        set.busy = false;
+
+        const currentWeight = parseWeight(set.weight);
+        const currentReps = parseReps(set.reps);
+        const stillSame = currentWeight === weight && currentReps === reps;
+
+        if (error) {
+          set.status = 'error';
+          set.error = friendlyDbError(error);
+        } else {
+          set.savedWeight = weight;
+          set.savedReps = reps;
+          set.status = stillSame ? 'saved' : 'pending';
+        }
+
+        renderSetStatus(set);
+        updateProgress();
+
+        if (!error && !stillSame && !set.timer) {
+          set.timer = setTimeout(function () {
+            set.timer = null;
+            runSave(set.key);
+          }, SAVE_DELAY_MS);
+        }
+      }
+
+      function flushPendingSaves() {
+        state.setStates.forEach(function (set) {
+          if (set.timer) {
+            clearTimeout(set.timer);
+            set.timer = null;
+          }
+          if (set.status === 'pending' || set.status === 'error') {
+            runSave(set.key, set.status === 'error');
+          }
+        });
+      }
+
+      async function flushAll() {
+        // Two passes: wait for saves that are in flight, then save anything
+        // that changed while those requests were running.
+        for (let pass = 0; pass < 2; pass += 1) {
+          const pending = [];
+          state.setStates.forEach(function (set) {
+            if (set.timer) {
+              clearTimeout(set.timer);
+              set.timer = null;
+            }
+            if (set.busy) {
+              if (set.savePromise) pending.push(set.savePromise);
+              return;
+            }
+            if (set.status === 'pending' || set.status === 'error') {
+              pending.push(runSave(set.key, true));
+            }
+          });
+          if (!pending.length) return;
+          await Promise.allSettled(pending);
+        }
+      }
+
+      function updateProgress() {
+        const sets = Array.from(state.setStates.values());
+        const total = sets.length;
+        const done = sets.filter(function (set) { return set.status === 'saved'; }).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+
+        dom.progressFill.style.width = pct + '%';
+        dom.progressBadge.textContent = total ? pct + '%' : '–';
+        dom.progressTrack.setAttribute('aria-valuenow', String(pct));
+
+        if (!total && PLAN[effectiveDayKey()] && PLAN[effectiveDayKey()].rest) {
+          dom.progressText.textContent = 'Rest day';
+        } else {
+          dom.progressText.textContent = done + ' of ' + total + ' sets saved';
+        }
+      }
+
+      // ============================================================
+      // 9. Progress page
+      // ============================================================
+      function initExerciseSelect() {
+        const keys = Object.keys(EXERCISES).sort(function (a, b) {
+          return EXERCISES[a].name.localeCompare(EXERCISES[b].name);
+        });
+        dom.exerciseSelect.innerHTML = keys.map(function (key) {
+          return '<option value="' + escapeHtml(key) + '">' + escapeHtml(EXERCISES[key].name) + '</option>';
+        }).join('');
+        if (keys.indexOf(progressExerciseKey) === -1) progressExerciseKey = keys[0];
+        dom.exerciseSelect.value = progressExerciseKey;
+      }
+
+      function destroyChart(canvas) {
+        if (canvas && canvas._chart) {
+          canvas._chart.destroy();
+          canvas._chart = null;
+        }
+      }
+
+      function renderProgressEmpty(message) {
+        dom.chartsWrap.classList.add('hidden');
+        dom.progressEmpty.classList.remove('hidden');
+        dom.progressEmpty.className = 'empty-card';
+        dom.progressEmpty.innerHTML = '<h2>' + escapeHtml(EXERCISES[progressExerciseKey].name) + '</h2><p>' +
+          escapeHtml(message) + '</p>';
+      }
+
+      async function loadProgress() {
+        const token = ++progressToken;
+        const key = progressExerciseKey;
+        const def = EXERCISES[key];
+        if (!def) return;
+
+        dom.progressEmpty.classList.add('hidden');
+        dom.chartsWrap.classList.add('hidden');
+
+        let data = [];
+        let error = null;
+        try {
+          const result = await db
+            .from('workout_sets')
+            .select('workout_date, set_number, weight_kg, reps')
+            .eq('exercise_key', key)
+            .order('workout_date', { ascending: true })
+            .order('set_number', { ascending: true });
+          if (result.error) error = result.error;
+          else data = result.data || [];
+        } catch (caught) {
+          error = caught;
+        }
+
+        if (token !== progressToken || state.view !== 'progress') return;
+
+        if (error) {
+          renderProgressEmpty('Could not load charts. ' + friendlyDbError(error));
+          return;
+        }
+
+        const byDate = new Map();
+        data.forEach(function (row) {
+          const date = row.workout_date;
+          if (!byDate.has(date)) byDate.set(date, { top: -Infinity, volume: 0 });
+          const entry = byDate.get(date);
+          const weight = Number(row.weight_kg);
+          const reps = Number(row.reps);
+          if (isFinite(weight)) {
+            if (weight > entry.top) entry.top = weight;
+            if (weight > 0 && isFinite(reps)) entry.volume += weight * reps;
+          }
+        });
+
+        const dates = Array.from(byDate.keys()).sort();
+
+        if (!dates.length) {
+          renderProgressEmpty('No sets logged for this exercise yet. Log a workout and come back.');
+          return;
+        }
+
+        const labels = dates.map(formatDateShort);
+        const fullLabels = dates.map(formatLabelDate);
+        const topWeights = dates.map(function (date) { return byDate.get(date).top; });
+        const volumes = dates.map(function (date) { return Math.round(byDate.get(date).volume * 100) / 100; });
+
+        dom.chartsWrap.classList.remove('hidden');
+        dom.progressEmpty.classList.add('hidden');
+
+        drawLineChart(dom.weightCanvas, {
+          labels: labels,
+          fullLabels: fullLabels,
+          values: topWeights,
+          label: 'Top weight',
+          color: '#34d399',
+          fill: 'rgba(52, 211, 153, 0.10)',
+          beginAtZero: false,
+          unit: ' kg'
+        });
+
+        drawLineChart(dom.volumeCanvas, {
+          labels: labels,
+          fullLabels: fullLabels,
+          values: volumes,
+          label: 'Total volume',
+          color: '#38bdf8',
+          fill: 'rgba(56, 189, 248, 0.10)',
+          beginAtZero: true,
+          unit: ' kg',
+          format: formatVolume
+        });
+      }
+
+      function drawLineChart(canvas, config) {
+        destroyChart(canvas);
+        if (typeof Chart === 'undefined') return;
+
+        canvas._chart = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels: config.labels,
+            datasets: [{
+              label: config.label,
+              data: config.values,
+              borderColor: config.color,
+              backgroundColor: config.fill,
+              borderWidth: 2,
+              pointBackgroundColor: config.color,
+              pointBorderColor: config.color,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              tension: 0.3,
+              fill: true,
+              spanGaps: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 250 },
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#172330',
+                borderColor: '#2c4053',
+                borderWidth: 1,
+                titleColor: '#e8eff7',
+                bodyColor: '#b6c6d6',
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  title: function (items) {
+                    return config.fullLabels[items[0].dataIndex] || items[0].label;
+                  },
+                  label: function (item) {
+                    const format = config.format || formatWeight;
+                    return config.label + ': ' + format(item.parsed.y) + config.unit;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(148, 163, 184, 0.07)', drawTicks: false },
+                border: { display: false },
+                ticks: { color: '#7f93a8', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }
+              },
+              y: {
+                beginAtZero: config.beginAtZero,
+                grid: { color: 'rgba(148, 163, 184, 0.07)', drawTicks: false },
+                border: { display: false },
+                ticks: {
+                  color: '#7f93a8',
+                  font: { size: 11 },
+                  maxTicksLimit: 5,
+                  callback: function (value) {
+                    return config.format ? config.format(value) : formatWeight(value);
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // ============================================================
+      // 10. History page
+      // ============================================================
+      async function loadHistory() {
+        const token = ++historyToken;
+        dom.historyList.innerHTML = '<p class="empty">Loading history…</p>';
+
+        let data = [];
+        let error = null;
+        try {
+          const result = await db
+            .from('workout_sets')
+            .select('workout_date, day_key, exercise_key, set_number, weight_kg, reps')
+            .order('workout_date', { ascending: false })
+            .order('set_number', { ascending: true });
+          if (result.error) error = result.error;
+          else data = result.data || [];
+        } catch (caught) {
+          error = caught;
+        }
+
+        if (token !== historyToken || state.view !== 'history') return;
+
+        if (error) {
+          dom.historyList.innerHTML =
+            '<div class="error-card">' +
+              '<h2>Couldn\'t load history</h2>' +
+              '<p class="error-detail">' + escapeHtml(friendlyDbError(error)) + '</p>' +
+              '<button type="button" class="btn btn-secondary" id="retry-history">Try again</button>' +
+            '</div>';
+          const retry = document.getElementById('retry-history');
+          if (retry) retry.addEventListener('click', loadHistory);
+          return;
+        }
+
+        const groups = new Map();
+        data.forEach(function (row) {
+          const groupKey = row.workout_date + '|' + row.day_key;
+          let group = groups.get(groupKey);
+          if (!group) {
+            group = { date: row.workout_date, dayKey: row.day_key, sets: 0, exercises: new Set() };
+            groups.set(groupKey, group);
+          }
+          group.sets += 1;
+          group.exercises.add(row.exercise_key);
+        });
+
+        const entries = Array.from(groups.values()).sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return a.dayKey.localeCompare(b.dayKey);
+        });
+
+        if (!entries.length) {
+          dom.historyList.innerHTML =
+            '<div class="empty-card"><h2>No workouts yet</h2><p>Your saved sessions will appear here as soon as you log a set.</p></div>';
+          return;
+        }
+
+        dom.historyList.innerHTML = entries.map(function (entry) {
+          const day = PLAN[entry.dayKey];
+          const dayLabel = day ? day.label : entry.dayKey.toUpperCase();
+          const focus = day && !day.rest ? day.focus : '';
+          return (
+            '<article class="history-item" data-date="' + escapeHtml(entry.date) + '" data-day="' + escapeHtml(entry.dayKey) + '">' +
+              '<div class="history-main">' +
+                '<h2 class="history-date">' + escapeHtml(formatHistoryDate(entry.date)) + '</h2>' +
+                '<p class="history-meta">' + escapeHtml(dayLabel) + (focus ? ' · ' + escapeHtml(focus) : '') + '</p>' +
+                '<p class="history-stats">' + entry.sets + (entry.sets === 1 ? ' set' : ' sets') + ' · ' +
+                  entry.exercises.size + (entry.exercises.size === 1 ? ' exercise' : ' exercises') + '</p>' +
+              '</div>' +
+              '<div class="history-actions">' +
+                '<button type="button" class="mini-btn" data-action="edit">Edit</button>' +
+                '<button type="button" class="mini-btn danger" data-action="delete">Delete</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      async function deleteWorkout(dateString, dayKey) {
+        const label = PLAN[dayKey] ? PLAN[dayKey].label : dayKey;
+        const ok = window.confirm(
+          'Delete all sets for ' + formatHistoryDate(dateString) + ' (' + label + ')?\n\nThis cannot be undone.'
+        );
+        if (!ok) return;
+
+        if (state.date === dateString && effectiveDayKey() === dayKey) {
+          await flushAll();
+        }
+
+        let error = null;
+        try {
+          const result = await db
+            .from('workout_sets')
+            .delete()
+            .eq('workout_date', dateString)
+            .eq('day_key', dayKey);
+          error = result.error;
+        } catch (caught) {
+          error = caught;
+        }
+
+        if (error) {
+          showToast('Could not delete: ' + friendlyDbError(error));
+          return;
+        }
+
+        showToast('Workout deleted');
+        if (state.date === dateString && effectiveDayKey() === dayKey) {
+          loadWorkout();
+        }
+        loadHistory();
+      }
+
+      // ============================================================
+      // 11. Event wiring
+      // ============================================================
+      dom.authForm.addEventListener('submit', handleSignIn);
+      dom.signupBtn.addEventListener('click', handleSignUp);
+
+      dom.signoutBtn.addEventListener('click', async function () {
+        if (!db) return;
+        dom.signoutBtn.disabled = true;
+        await flushAll();
+        try { await db.auth.signOut(); } catch (error) { console.warn(error); }
+        dom.signoutBtn.disabled = false;
+        resetApp();
+        showAuth();
+      });
+
+      dom.dateInput.addEventListener('change', function () {
+        if (!currentUser) return;
+        const value = dom.dateInput.value;
+        if (!isValidDateString(value)) {
+          dom.dateInput.value = state.date;
+          showToast('Pick a valid date');
+          return;
+        }
+        changeSession(value, null);
+      });
+
+      dom.todayBtn.addEventListener('click', function () {
+        if (!currentUser) return;
+        changeSession(localDateString(), null);
+      });
+
+      dom.dayChips.addEventListener('click', function (event) {
+        const chip = event.target.closest('.chip');
+        if (!chip || !currentUser) return;
+        const dayKey = chip.dataset.day;
+        if (!PLAN[dayKey] || effectiveDayKey() === dayKey) return;
+        changeSession(state.date, dayKey === weekdayKeyOf(state.date) ? null : dayKey);
+      });
+
+      dom.resetDay.addEventListener('click', function () {
+        if (!currentUser) return;
+        changeSession(state.date, null);
+      });
+
+      dom.exercises.addEventListener('input', function (event) {
+        const input = event.target.closest('input[data-field]');
+        if (!input) return;
+        const row = input.closest('.set-row');
+        if (!row) return;
+        onSetInput(row.dataset.setKey, input.dataset.field, input.value);
+      });
+
+      dom.exercises.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        const input = event.target.closest('input[data-field]');
+        if (!input) return;
+        event.preventDefault();
+        const row = input.closest('.set-row');
+        if (!row) return;
+
+        if (input.dataset.field === 'weight') {
+          const repsInput = row.querySelector('input[data-field="reps"]');
+          if (repsInput) { repsInput.focus(); repsInput.select(); }
+        } else {
+          input.blur();
+        }
+      });
+
+      dom.exercises.addEventListener('focusout', function (event) {
+        const input = event.target.closest('input[data-field]');
+        if (!input) return;
+        const row = input.closest('.set-row');
+        if (!row) return;
+        const set = state.setStates.get(row.dataset.setKey);
+        if (!set) return;
+        if (set.timer) {
+          clearTimeout(set.timer);
+          set.timer = null;
+          runSave(set.key);
+        }
+      });
+
+      dom.exercises.addEventListener('click', function (event) {
+        const signBtn = event.target.closest('button[data-sign]');
+        if (signBtn) {
+          const row = signBtn.closest('.set-row');
+          if (!row) return;
+          const set = state.setStates.get(row.dataset.setKey);
+          if (!set) return;
+
+          const raw = String(set.weight == null ? '' : set.weight).trim();
+          const next = raw.charAt(0) === '-' ? raw.slice(1) : '-' + raw;
+          if (set.el && set.el.weightInput) {
+            set.el.weightInput.value = next;
+            set.el.weightInput.focus();
+            try { set.el.weightInput.setSelectionRange(next.length, next.length); } catch (e) {}
+          }
+          onSetInput(set.key, 'weight', next);
+          return;
+        }
+
+        const retryBtn = event.target.closest('button[data-retry]');
+        if (retryBtn) {
+          const set = state.setStates.get(retryBtn.dataset.retry);
+          if (!set) return;
+          set.status = 'pending';
+          renderSetStatus(set);
+          runSave(set.key, true);
+        }
+      });
+
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          if (!currentUser) return;
+          if (state.view === tab.dataset.view) {
+            window.scrollTo(0, 0);
+            return;
+          }
+          switchView(tab.dataset.view);
+        });
+      });
+
+      dom.exerciseSelect.addEventListener('change', function () {
+        progressExerciseKey = dom.exerciseSelect.value;
+        loadProgress();
+      });
+
+      dom.historyList.addEventListener('click', function (event) {
+        const button = event.target.closest('button[data-action]');
+        if (!button || !currentUser) return;
+        const item = button.closest('.history-item');
+        if (!item) return;
+
+        const dateString = item.dataset.date;
+        const dayKey = item.dataset.day;
+
+        if (button.dataset.action === 'edit') {
+          changeSession(dateString, dayKey === weekdayKeyOf(dateString) ? null : dayKey);
+        } else if (button.dataset.action === 'delete') {
+          deleteWorkout(dateString, dayKey);
+        }
+      });
+
+      // ============================================================
+      // 12. Boot
+      // ============================================================
+      async function boot() {
+        buildDayChips();
+
+        if (typeof window.supabase === 'undefined' || typeof window.Chart === 'undefined') {
+          showMessage('Libraries did not load', (
+            '<p>The app needs the Supabase and Chart.js scripts from the CDN, but they could not be loaded.</p>' +
+            '<p>Check your internet connection and reload the page.</p>'
+          ));
+          return;
+        }
+
+        const missingUrl = !SUPABASE_URL || SUPABASE_URL.indexOf('YOUR_') !== -1;
+        const missingKey = !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.indexOf('YOUR_') !== -1;
+
+        if (missingUrl || missingKey) {
+          showMessage('Add your Supabase details', (
+            '<p>Open <code>index.html</code> and replace the two config values near the top of the script:</p>' +
+            '<pre class="code">const SUPABASE_URL = \'YOUR_SUPABASE_URL\';\nconst SUPABASE_ANON_KEY = \'YOUR_SUPABASE_ANON_KEY\';</pre>' +
+            '<p>Copy both from your Supabase project: <strong>Project Settings → API</strong>. Use the <strong>publishable / anon</strong> key — never the <code>service_role</code> key.</p>' +
+            '<p>Then run <code>supabase-schema.sql</code> once in the Supabase SQL editor and reload this page.</p>'
+          ));
+          return;
+        }
+
+        try {
+          db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+          });
+        } catch (error) {
+          showMessage('Could not start Supabase', '<p>' + escapeHtml(friendlyDbError(error)) + '</p>');
+          return;
+        }
+
+        try {
+          const { data, error } = await db.auth.getSession();
+          if (error) {
+            showAuth();
+            setAuthMessage(friendlyAuthError(error), 'error');
+            return;
+          }
+          if (data && data.session && data.session.user) {
+            startApp(data.session.user);
+          } else {
+            showAuth();
+          }
+        } catch (error) {
+          showAuth();
+          setAuthMessage(friendlyAuthError(error), 'error');
+        }
+
+        db.auth.onAuthStateChange(function (event, session) {
+          if (event === 'SIGNED_IN' && session && session.user) {
+            setTimeout(function () { startApp(session.user); }, 0);
+          } else if (event === 'SIGNED_OUT') {
+            setTimeout(function () {
+              if (!currentUser) return;
+              resetApp();
+              showAuth();
+            }, 0);
+          }
+        });
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
